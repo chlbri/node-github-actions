@@ -39,6 +39,10 @@ jobs:
         # the lockfile no longer matches and the following "vp install" stops
         # with ERR_PNPM_LOCKFILE_CONFIG_MISMATCH under CI's frozen default.
         env:
+          # vp install is frozen whenever CI is set, and "vp update --latest"
+          # rewrites the overrides in pnpm-workspace.yaml. Turning CI off for
+          # this step lets the install refresh the lockfile.
+          CI: "false"
           npm_config_frozen_lockfile: "false"
 
       - name: Check for changes
