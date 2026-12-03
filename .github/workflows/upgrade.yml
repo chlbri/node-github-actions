@@ -35,6 +35,11 @@ jobs:
 
       - name: Execute CI Admin
         run: pnpm run ci:admin
+        # "vp update --latest" rewrites the overrides in pnpm-workspace.yaml, so
+        # the lockfile no longer matches and the following "vp install" stops
+        # with ERR_PNPM_LOCKFILE_CONFIG_MISMATCH under CI's frozen default.
+        env:
+          npm_config_frozen_lockfile: "false"
 
       - name: Check for changes
         id: check-changes
