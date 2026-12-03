@@ -12,10 +12,9 @@ jobs:
   ci-admin:
     name: Execute CI Admin Scripts
     runs-on: ubuntu-latest
-    # Execute only on main/master for scheduled runs and if NPM_TOKEN is defined
-    if: |
-      github.ref == 'refs/heads/main' ||
-      github.ref == 'refs/heads/master'
+    # Run on the repository's default branch. Repos such as function-swap
+    # and tansolid use "dev", which the old main/master check skipped.
+    if: github.ref_name == github.event.repository.default_branch
 
     outputs:
       changes-detected: ${{ steps.check-changes.outputs.changes }}
@@ -23,6 +22,16 @@ jobs:
     steps:
       - name: Checkout pnpm repo
         uses: chlbri/node-github-actions/.github/actions/pnpmi@main
+
+      # The admin scripts call "vp" (vite-plus): "vp run rm", "vp update --latest",
+      # "vp run ci". pnpmi only installs pnpm, so the step died with
+      # "vp: not found" (exit 127) before updating anything. setup-vp puts the
+      # CLI on PATH; run-install stays false because pnpmi already installed.
+      - name: Setup Void Zero
+        uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version: "24"
+          run-install: false
 
       - name: Execute CI Admin
         run: pnpm run ci:admin
