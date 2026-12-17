@@ -1,0 +1,93 @@
+name: check-changes
+description: "Check whether *.ts, *.md, or *.json files changed inside a package path, or in the whole repository when no package is given."
+author: chlbri
+
+inputs:
+  package:
+    description: "Repo-relative path of the package to scope the check to. Empty or '.' checks the whole repository."
+    required: false
+    default: ""
+
+outputs:
+  relevant:
+    description: "'true' when at least one matching file changed, otherwise 'false'."
+    value: ${{ steps.filter.outputs.relevant }}
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: Checkout repo
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: Check relevant changes
+      id: filter
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PUSH_BEFORE_SHA: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+
+        # Resolve the commit to diff HEAD against.
+        base=""
+        if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "pull_request_target" ]; then
+          base="$PR_BASE_SHA"
+        elif [ "$EVENT_NAME" = "push" ]; then
+          # All-zero SHA means a new branch/tag with no previous commit.
+          if [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            base="$PUSH_BEFORE_SHA"
+          fi
+        fi
+
+        if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+          if git rev-parse --verify --quiet HEAD~1 >/dev/null; then
+            base="$(git rev-parse HEAD~1)"
+          else
+            base=""
+          fi
+        fi
+
+        if [ -n "$base" ]; then
+          echo "Comparing HEAD against $base"
+          mapfile -t changed < <(git diff --name-only "$base" HEAD)
+        else
+          # No parent commit (e.g. initial commit): every tracked file counts as changed.
+          echo "No base commit available; treating every tracked file as changed"
+          mapfile -t changed < <(git ls-files)
+        fi
+
+        # Normalise the package path to a repo-relative prefix; empty means the whole repo.
+        prefix="${PACKAGE#./}"
+        prefix="${prefix%/}"
+        if [ "$prefix" = "." ]; then
+          prefix=""
+        fi
+
+        relevant=false
+        for file in "${changed[@]}"; do
+          if [ -n "$prefix" ]; then
+            case "$file" in
+              "$prefix"/*) ;;
+              *) continue ;;
+            esac
+          fi
+          case "$file" in
+            *.ts|*.md|*.json)
+              echo "Relevant change: $file"
+              relevant=true
+              break
+              ;;
+          esac
+        done
+
+        echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+        if [ "$relevant" = "true" ]; then
+          echo "Relevant (*.ts, *.md, *.json) changes detected${prefix:+ inside $prefix}."
+        else
+          echo "No relevant (*.ts, *.md, *.json) changes detected${prefix:+ inside $prefix}."
+        fi
