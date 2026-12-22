@@ -18,9 +18,9 @@ on:
         required: false
 
     outputs:
-      # relevant:
-      #   description: "Whether *.ts, *.js, *.jsx, *.mjs, *.cjs, *.md, *.json, *.yaml, or *.yml files changed inside inputs.package (or the whole repo when unset)"
-      #   value: ${{ jobs.changes.outputs.relevant }}
+      relevant:
+        description: "Whether *.ts, *.js, *.jsx, *.mjs, *.cjs, *.md, *.json, *.yaml, or *.yml files changed inside inputs.package (or the whole repo when unset)"
+        value: ${{ jobs.changes.outputs.relevant }}
       released:
         description: "Whether a new version has been published"
         value: ${{ jobs.publish.outputs.released }}
@@ -37,24 +37,24 @@ permissions:
   packages: write
 
 jobs:
-  #   changes:
-  #     name: Detect changes
-  #     runs-on: ubuntu-latest
-  #
-  #     outputs:
-  #       relevant: ${{ steps.filter.outputs.relevant }}
-  #
-  #     steps:
-  #       - name: Check relevant changes
-  #         id: filter
-  #         uses: chlbri/node-github-actions/.github/actions/check-changes@main
-  #         with:
-  #           package: ${{ inputs.package }}
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+
+    steps:
+      - name: Check relevant changes
+        id: filter
+        uses: chlbri/node-github-actions/.github/actions/check-changes@main
+        with:
+          package: ${{ inputs.package }}
 
   publish:
     name: Publish
-    # needs: changes
-    # if: needs.changes.outputs.relevant == 'true'
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
 
     outputs:
