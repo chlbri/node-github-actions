@@ -1,6 +1,6 @@
 # check-changes
 
-A composite GitHub Action that reports whether `*.ts`, `*.js`, `*.jsx`, `*.mjs`, `*.cjs`, `*.md`, `*.json`, `*.yaml`, or `*.yml` files changed inside a given package path or across the whole repository. Changes to `pnpm-lock.yaml` are ignored and never count as relevant on their own.
+A composite GitHub Action that reports whether `*.ts`, `*.js`, `*.jsx`, `*.mjs`, `*.cjs`, `*.md`, `*.json`, `*.yaml`, or `*.yml` files changed inside a given package path or across the whole repository. Changes to `pnpm-lock.yaml` (at any folder depth) are ignored and never count as relevant on their own. Extension matching applies at any folder depth (like `**/*.ts`), not just the repository root.
 
 ## Description
 

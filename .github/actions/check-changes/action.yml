@@ -83,6 +83,8 @@ runs:
               continue
               ;;
           esac
+          # In a case pattern `*` also matches `/`, so these match by extension
+          # at any folder depth (e.g. `**/*.ts`).
           case "$file" in
             *.ts|*.js|*.jsx|*.mjs|*.cjs|*.md|*.json|*.yaml|*.yml)
               echo "Relevant change: $file"
