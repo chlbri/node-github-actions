@@ -19,7 +19,7 @@ on:
 
     outputs:
       relevant:
-        description: "Whether *.ts, *.md, or *.json files changed inside inputs.package (or the whole repo when unset)"
+        description: "Whether *.ts, *.js, *.jsx, *.mjs, *.cjs, *.md, *.json, *.yaml, or *.yml files changed inside inputs.package (or the whole repo when unset)"
         value: ${{ jobs.changes.outputs.relevant }}
       released:
         description: "Whether a new version has been published"

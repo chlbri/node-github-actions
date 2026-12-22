@@ -1,5 +1,5 @@
 name: check-changes
-description: "Check whether *.ts, *.md, or *.json files changed inside a package path, or in the whole repository when no package is given."
+description: "Check whether *.ts, *.js, *.jsx, *.mjs, *.cjs, *.md, *.json, *.yaml, or *.yml files changed inside a package path, or in the whole repository when no package is given. pnpm-lock.yaml is ignored."
 author: chlbri
 
 inputs:
@@ -10,7 +10,7 @@ inputs:
 
 outputs:
   relevant:
-    description: "'true' when at least one matching file changed, otherwise 'false'."
+    description: "'true' when at least one matching file (*.ts, *.js, *.jsx, *.mjs, *.cjs, *.md, *.json, *.yaml, *.yml) changed, otherwise 'false'."
     value: ${{ steps.filter.outputs.relevant }}
 
 runs:
@@ -76,8 +76,15 @@ runs:
               *) continue ;;
             esac
           fi
+          # A lockfile change alone is not worth a publish; ignore it.
           case "$file" in
-            *.ts|*.md|*.json)
+            pnpm-lock.yaml|*/pnpm-lock.yaml)
+              echo "Ignoring lockfile: $file"
+              continue
+              ;;
+          esac
+          case "$file" in
+            *.ts|*.js|*.jsx|*.mjs|*.cjs|*.md|*.json|*.yaml|*.yml)
               echo "Relevant change: $file"
               relevant=true
               break
@@ -87,7 +94,7 @@ runs:
 
         echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
         if [ "$relevant" = "true" ]; then
-          echo "Relevant (*.ts, *.md, *.json) changes detected${prefix:+ inside $prefix}."
+          echo "Relevant (*.ts, *.js, *.jsx, *.mjs, *.cjs, *.md, *.json, *.yaml, *.yml) changes detected${prefix:+ inside $prefix}."
         else
-          echo "No relevant (*.ts, *.md, *.json) changes detected${prefix:+ inside $prefix}."
+          echo "No relevant (*.ts, *.js, *.jsx, *.mjs, *.cjs, *.md, *.json, *.yaml, *.yml) changes detected${prefix:+ inside $prefix}."
         fi
