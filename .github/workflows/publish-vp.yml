@@ -53,7 +53,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: changes
+    # needs: changes
     # if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
 
